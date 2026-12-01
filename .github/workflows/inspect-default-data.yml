@@ -1,0 +1,31 @@
+name: Inspect default data integration
+on:
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  inspect:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Inspect verified package and data
+        run: |
+          curl -fL 'https://github.com/TAKO041709/CraftPlanner-Updates/releases/download/v2.2.51/CraftPlanner_UI_Update_v2.2.51.zip' -o previous.zip
+          echo '27cbadfe51676406d48debd74b598b74d28e3e1e0ecce3f6c812d6ca7f1a09e7  previous.zip' | sha256sum -c -
+          python3 - <<'PY'
+          import json, zipfile, re
+          from pathlib import Path
+          d=json.loads(Path('default-data.json').read_text(encoding='utf-8-sig'))
+          report=['Data keys: '+str({k:len(v) if isinstance(v,(list,dict)) else type(v).__name__ for k,v in d.items()})]
+          with zipfile.ZipFile('previous.zip') as z:
+              for name in ['index.html','settings.html','app-shell.js']:
+                  s=z.read(name).decode()
+                  report.append(name)
+                  for m in re.finditer(r'localStorage\.(?:getItem|setItem)|function\s+\w*(?:load|import|init|backup|restore)\w*\s*\(',s,re.I):
+                      report.append(s[max(0,m.start()-100):m.end()+220])
+          Path('default-data-inspection.txt').write_text('\n'.join(report),encoding='utf-8')
+          PY
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git add default-data-inspection.txt
+          git diff --cached --quiet || (git commit -m 'Inspect default data integration points' && git push)
