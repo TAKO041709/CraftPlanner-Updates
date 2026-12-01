@@ -1,0 +1,169 @@
+Data keys: {'version': 'int', 'recipes': 87, 'owned': 0, 'baseMaterials': 39, 'baseCategories': 21, 'tags': 9, 'references': 57}
+index.html
+'fivemCraftPlanner.cities.v1', A='fivemCraftPlanner.activeCity.v1';
+ let names;try{names=JSON.parse(localStorage.getItem(K)||'null')}catch{}
+ if(!Array.isArray(names)||names.length!==2)names=['街1','街2'];
+ localStorage.setItem(K,JSON.stringify(names));
+ if(!['0','1'].includes(localStorage.getItem(A)))localStorage.setItem(A,'0');
+ window.cr
+Storage.getItem(K)||'null')}catch{}
+ if(!Array.isArray(names)||names.length!==2)names=['街1','街2'];
+ localStorage.setItem(K,JSON.stringify(names));
+ if(!['0','1'].includes(localStorage.getItem(A)))localStorage.setItem(A,'0');
+ window.craftCityKey=function(base){return localStorage.getItem(A)==='1'?base+'.city2':base};
+})();
+</script>
+<scri
+ngth!==2)names=['街1','街2'];
+ localStorage.setItem(K,JSON.stringify(names));
+ if(!['0','1'].includes(localStorage.getItem(A)))localStorage.setItem(A,'0');
+ window.craftCityKey=function(base){return localStorage.getItem(A)==='1'?base+'.city2':base};
+})();
+</script>
+<script>
+
+const DB_KEY=window.craftCityKey('fivemCraftPlanner.recipes.v1'), 
+];
+ localStorage.setItem(K,JSON.stringify(names));
+ if(!['0','1'].includes(localStorage.getItem(A)))localStorage.setItem(A,'0');
+ window.craftCityKey=function(base){return localStorage.getItem(A)==='1'?base+'.city2':base};
+})();
+</script>
+<script>
+
+const DB_KEY=window.craftCityKey('fivemCraftPlanner.recipes.v1'), OWNED_KEY=window.craftCit
+es(localStorage.getItem(A)))localStorage.setItem(A,'0');
+ window.craftCityKey=function(base){return localStorage.getItem(A)==='1'?base+'.city2':base};
+})();
+</script>
+<script>
+
+const DB_KEY=window.craftCityKey('fivemCraftPlanner.recipes.v1'), OWNED_KEY=window.craftCityKey('fivemCraftPlanner.owned.v1'), BASE_KEY=window.craftCityKey('fivemC
+rials=loadBase(), editingImage=null, imageRemoved=false;
+const $=id=>document.getElementById(id);
+
+
+function loadTags(){try{const t=JSON.parse(localStorage.getItem(TAG_KEY));return Array.isArray(t)?[...new Set([...DEFAULT_TAGS,...t.filter(x=>typeof x==='string'&&x.trim())])]:[...DEFAULT_TAGS]}catch{return [...DEFAULT_TAGS]}}
+function al
+emoved=false;
+const $=id=>document.getElementById(id);
+
+
+function loadTags(){try{const t=JSON.parse(localStorage.getItem(TAG_KEY));return Array.isArray(t)?[...new Set([...DEFAULT_TAGS,...t.filter(x=>typeof x==='string'&&x.trim())])]:[...DEFAULT_TAGS]}catch{return [...DEFAULT_TAGS]}}
+function allTags(){return [...new Set([...tags,...recipe
+ase())){alert('同名のタグがあります');return}tags.push(name);if(save()){$('tagName').value='';renderAll()}});
+function loadRecipes(){try{return JSON.parse(localStorage.getItem(DB_KEY)||'[]')}catch{return []}}
+function loadOwned(){try{return JSON.parse(localStorage.getItem(OWNED_KEY)||'{}')}catch{return {}}}
+function loadBase(){try{const x=JSON.parse
+name);if(save()){$('tagName').value='';renderAll()}});
+function loadRecipes(){try{return JSON.parse(localStorage.getItem(DB_KEY)||'[]')}catch{return []}}
+function loadOwned(){try{return JSON.parse(localStorage.getItem(OWNED_KEY)||'{}')}catch{return {}}}
+function loadBase(){try{const x=JSON.parse(localStorage.getItem(BASE_KEY)||'[]');retur
+
+function loadRecipes(){try{return JSON.parse(localStorage.getItem(DB_KEY)||'[]')}catch{return []}}
+function loadOwned(){try{return JSON.parse(localStorage.getItem(OWNED_KEY)||'{}')}catch{return {}}}
+function loadBase(){try{const x=JSON.parse(localStorage.getItem(BASE_KEY)||'[]');return Array.isArray(x)?x:[]}catch{return []}}
+function sa
+se(localStorage.getItem(DB_KEY)||'[]')}catch{return []}}
+function loadOwned(){try{return JSON.parse(localStorage.getItem(OWNED_KEY)||'{}')}catch{return {}}}
+function loadBase(){try{const x=JSON.parse(localStorage.getItem(BASE_KEY)||'[]');return Array.isArray(x)?x:[]}catch{return []}}
+function save(){try{localStorage.setItem(DB_KEY,JSON.st
+function loadOwned(){try{return JSON.parse(localStorage.getItem(OWNED_KEY)||'{}')}catch{return {}}}
+function loadBase(){try{const x=JSON.parse(localStorage.getItem(BASE_KEY)||'[]');return Array.isArray(x)?x:[]}catch{return []}}
+function save(){try{localStorage.setItem(DB_KEY,JSON.stringify(recipes));localStorage.setItem(OWNED_KEY,JSON.s
+localStorage.getItem(OWNED_KEY)||'{}')}catch{return {}}}
+function loadBase(){try{const x=JSON.parse(localStorage.getItem(BASE_KEY)||'[]');return Array.isArray(x)?x:[]}catch{return []}}
+function save(){try{localStorage.setItem(DB_KEY,JSON.stringify(recipes));localStorage.setItem(OWNED_KEY,JSON.stringify(owned));localStorage.setItem(BASE_KE
+Storage.getItem(BASE_KEY)||'[]');return Array.isArray(x)?x:[]}catch{return []}}
+function save(){try{localStorage.setItem(DB_KEY,JSON.stringify(recipes));localStorage.setItem(OWNED_KEY,JSON.stringify(owned));localStorage.setItem(BASE_KEY,JSON.stringify(baseMaterials));localStorage.setItem(TAG_KEY,JSON.stringify(tags));return true}catch(e){
+(x)?x:[]}catch{return []}}
+function save(){try{localStorage.setItem(DB_KEY,JSON.stringify(recipes));localStorage.setItem(OWNED_KEY,JSON.stringify(owned));localStorage.setItem(BASE_KEY,JSON.stringify(baseMaterials));localStorage.setItem(TAG_KEY,JSON.stringify(tags));return true}catch(e){alert('保存できませんでした。画像サイズが大きい可能性があります。小さめの画像を使うか、データを書き
+orage.setItem(DB_KEY,JSON.stringify(recipes));localStorage.setItem(OWNED_KEY,JSON.stringify(owned));localStorage.setItem(BASE_KEY,JSON.stringify(baseMaterials));localStorage.setItem(TAG_KEY,JSON.stringify(tags));return true}catch(e){alert('保存できませんでした。画像サイズが大きい可能性があります。小さめの画像を使うか、データを書き出してバックアップしてください。');return false}}
+function uid(){retur
+tItem(OWNED_KEY,JSON.stringify(owned));localStorage.setItem(BASE_KEY,JSON.stringify(baseMaterials));localStorage.setItem(TAG_KEY,JSON.stringify(tags));return true}catch(e){alert('保存できませんでした。画像サイズが大きい可能性があります。小さめの画像を使うか、データを書き出してバックアップしてください。');return false}}
+function uid(){return 'r_'+Date.now().toString(36)+'_'+Math.random().toString(36)
+.craftCityKey('fivemCraftPlanner.baseCategories.v1');
+let baseCategories={};
+try{const v=JSON.parse(localStorage.getItem(BASE_CATEGORY_KEY)||'{}');if(v&&typeof v==='object'&&!Array.isArray(v))baseCategories=v}catch{}
+const baseCategoryName={recycle:'リサセン基礎素材',drug:'薬物基礎素材'};
+function saveBaseCategories(){try{localStorage.setItem(BASE_CATE
+atch{}
+const baseCategoryName={recycle:'リサセン基礎素材',drug:'薬物基礎素材'};
+function saveBaseCategories(){try{localStorage.setItem(BASE_CATEGORY_KEY,JSON.stringify(baseCategories))}catch{alert('素材の分類を保存できませんでした')}}
+const REF_KEY=window.craftCityKey('fivemCraftPlanner.references.v1');
+let references=[];
+try{const v=JSON.parse(localStorage.getItem(RE
+Y=window.craftCityKey('fivemCraftPlanner.references.v1');
+let references=[];
+try{const v=JSON.parse(localStorage.getItem(REF_KEY)||'[]');references=Array.isArray(v)?v.filter(x=>x&&['gather','repair','fine'].includes(x.category)):[]}catch(e){references=[]}
+let refImageDraft=null;
+function refSave(){try{localStorage.setItem(REF_KEY,JSON.str
+e'].includes(x.category)):[]}catch(e){references=[]}
+let refImageDraft=null;
+function refSave(){try{localStorage.setItem(REF_KEY,JSON.stringify(references));return true}catch(e){alert('場所・罰金一覧を保存できませんでした。');return false}}
+const PLACE_TAGS=[['all','すべて'],['drug','薬物素材回収'],['repair','修理台'],['weapon','武器クラフト台'],['tool','道具クラフト台'],['refinery'
+input').forEach(inp=>inp.oninput=()=>{owned[inp.dataset.owned]=Math.max(0,Number(inp.value)||0);try{localStorage.setItem(OWNED_KEY,JSON.stringify(owned))}catch{}renderCalculation()});
+$('breakdown').innerHTML=c.breakdown.length?c.breakdown.map(b=>`<div class="result-item"><div><div class="result-name">${esc(b.name)}</div><div class="muted
+current.length)current.forEach(x=>addCraftRow(x.id,x.qty));else addCraftRow();renderCalculation()}
+
+function makeMultiCityBackup(){
+ const active=localStorage.getItem('fivemCraftPlanner.activeCity.v1')||'0';
+ const names=JSON.parse(localStorage.getItem('fivemCraftPlanner.cities.v1')||'["街1","街2"]');
+ const keyNames={recipes:'recipes.v1',owned:'own
+x.id,x.qty));else addCraftRow();renderCalculation()}
+
+function makeMultiCityBackup(){
+ const active=localStorage.getItem('fivemCraftPlanner.activeCity.v1')||'0';
+ const names=JSON.parse(localStorage.getItem('fivemCraftPlanner.cities.v1')||'["街1","街2"]');
+ const keyNames={recipes:'recipes.v1',owned:'owned.v1',baseMaterials:'base.v1',tags:'
+ const active=localStorage.getItem('fivemCraftPlanner.activeCity.v1')||'0';
+ const names=JSON.parse(localStorage.getItem('fivemCraftPlanner.cities.v1')||'["街1","街2"]');
+ const keyNames={recipes:'recipes.v1',owned:'owned.v1',baseMaterials:'base.v1',tags:'tags.v1',baseCategories:'baseCategories.v1',references:'references.v1'};
+ const cities
+(keyNames)){
+  const key='fivemCraftPlanner.'+suffix+(i===1?'.city2':'');
+  try{d[field]=JSON.parse(localStorage.getItem(key)||({recipes:'[]',owned:'{}',baseMaterials:'[]',tags:'[]',baseCategories:'{}',references:'[]'}[field]))}catch{d[field]=null}
+ }return d});
+ const current=cities[Number(active)];
+ return {version:6,cityNames:names,act
+ld,suffix] of Object.entries(fields)){
+ const key='fivemCraftPlanner.'+suffix+(i===1?'.city2':'');
+ localStorage.setItem(key,JSON.stringify(data.cities[i]?.[field]??({recipes:[],owned:{},baseMaterials:[],tags:[],baseCategories:{},references:[]}[field])));
+ }}
+ if(Array.isArray(data.cityNames)&&data.cityNames.length===2)localStorage.setIte
+ories:{},references:[]}[field])));
+ }}
+ if(Array.isArray(data.cityNames)&&data.cityNames.length===2)localStorage.setItem('fivemCraftPlanner.cities.v1',JSON.stringify(data.cityNames));
+ localStorage.setItem('fivemCraftPlanner.activeCity.v1',String(data.activeCity===1?1:0));
+ alert('2つの街のデータを復元しました。画面を再読み込みします。');location.reload();return;
+ 
+mes.length===2)localStorage.setItem('fivemCraftPlanner.cities.v1',JSON.stringify(data.cityNames));
+ localStorage.setItem('fivemCraftPlanner.activeCity.v1',String(data.activeCity===1?1:0));
+ alert('2つの街のデータを復元しました。画面を再読み込みします。');location.reload();return;
+ }
+ if(!Array.isArray(data.recipes))throw new Error('レシピ一覧が見つかりません');if(!confirm('現在選択
+tySelect'),rename=document.getElementById('renameCityBtn');
+ function names(){try{return JSON.parse(localStorage.getItem(K))}catch{return ['街1','街2']}}
+ function refresh(){const n=names();for(let i=0;i<2;i++)select.options[i].textContent=n[i]||('街'+(i+1));select.value=localStorage.getItem(A)||'0'}
+ select.addEventListener('change',()=>{lo
+(){const n=names();for(let i=0;i<2;i++)select.options[i].textContent=n[i]||('街'+(i+1));select.value=localStorage.getItem(A)||'0'}
+ select.addEventListener('change',()=>{localStorage.setItem(A,select.value);location.reload()});
+ const cityDialog=document.getElementById('cityRenameDialog');
+ const cityInput=document.getElementById('cityRena
+n[i]||('街'+(i+1));select.value=localStorage.getItem(A)||'0'}
+ select.addEventListener('change',()=>{localStorage.setItem(A,select.value);location.reload()});
+ const cityDialog=document.getElementById('cityRenameDialog');
+ const cityInput=document.getElementById('cityRenameInput');
+ const cityError=document.getElementById('cityRenameError'
+ください';cityInput.focus();return}
+   const n=names(),i=Number(select.value);n[i]=name.slice(0,40);
+   localStorage.setItem(K,JSON.stringify(n));refresh();cityDialog.close();
+ });
+ document.getElementById('cityRenameCancel').addEventListener('click',()=>cityDialog.close());
+ refresh();
+})();
+</script>
+<script>
+// Remove only redundant floati
+settings.html
+app-shell.js
