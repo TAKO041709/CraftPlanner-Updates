@@ -17,15 +17,13 @@ jobs:
       - uses: actions/checkout@v4
         with:
           persist-credentials: true
-      - name: Download verified v2.2.51 UI package
+      - name: Download verified v2.2.54 UI package
         shell: bash
         run: |
           set -euo pipefail
-          curl --fail --location --retry 3             'https://github.com/${{ github.repository }}/releases/download/v2.2.51/CraftPlanner_UI_Update_v2.2.51.zip'             -o previous.zip
-          echo '27cbadfe51676406d48debd74b598b74d28e3e1e0ecce3f6c812d6ca7f1a09e7  previous.zip' | sha256sum -c -
-      - name: Install image compression library
-        run: python3 -m pip install Pillow
-      - name: Patch UI, regenerate hashes, and package v2.2.54
+          curl --fail --location --retry 3             'https://github.com/${{ github.repository }}/releases/download/v2.2.54/CraftPlanner_UI_Update_v2.2.54.zip'             -o previous.zip
+          echo 'c27a2ee21f4d56f7016a61c66485ecd54368b3234b3895f9fd108a94c9ebe3b3  previous.zip' | sha256sum -c -
+      - name: Patch UI, regenerate hashes, and package v2.2.55
         shell: bash
         run: |
           set -euo pipefail
@@ -35,69 +33,55 @@ jobs:
           with zipfile.ZipFile('previous.zip') as z:
               contents = {name: z.read(name) for name in z.namelist()}
           manifest = json.loads(contents['manifest.json'])
-          assert manifest['version'] == '2.2.51'
+          assert manifest['version'] == '2.2.54'
           for name, expected in manifest['sha256'].items():
               assert hashlib.sha256(contents[name]).hexdigest() == expected, f'Original hash mismatch: {name}'
           html = contents['index.html'].decode('utf-8')
-          data = json.loads(Path('default-data.json').read_text(encoding='utf-8-sig'))
-          fields = {'recipes':'recipes.v1','baseMaterials':'base.v1','baseCategories':'baseCategories.v1','tags':'tags.v1','references':'references.v1'}
-          assert len(data['recipes']) == 87 and len(data['references']) == 57
-          import base64, io
-          from PIL import Image
-          def shrink(v):
-              if isinstance(v,dict): return {k:shrink(x) for k,x in v.items()}
-              if isinstance(v,list): return [shrink(x) for x in v]
-              if isinstance(v,str) and v.startswith('data:image/') and ';base64,' in v:
-                  im=Image.open(io.BytesIO(base64.b64decode(v.split(',',1)[1])))
-                  im.thumbnail((112,112))
-                  buf=io.BytesIO()
-                  im.convert('RGBA').save(buf,format='WEBP',quality=42,method=6)
-                  return 'data:image/webp;base64,'+base64.b64encode(buf.getvalue()).decode()
-              return v
-          data=shrink(data)
-          seed = {'fivemCraftPlanner.'+suffix: data[field] for field,suffix in fields.items()}
-          payload = json.dumps(seed, ensure_ascii=True, separators=(',', ':')).replace('<', '\\u003c')
-          assert len(payload.encode('utf-8')) + len(html.encode('utf-8')) + 4096 <= 1048576, 'Seed exceeds engine limit'
-          print('Seed bytes:',len(payload.encode('utf-8')))
-          js = """<script id="cp-default-data">
-          (function(){
-            const marker='fivemCraftPlanner.defaultSeed.v1';
-            const seed=PAYLOAD;
-            const keys=Object.keys(seed);
-            try {
-              if(localStorage.getItem(marker)!==null)return;
-              if(keys.some(k=>localStorage.getItem(k)!==null)||localStorage.getItem('fivemCraftPlanner.owned.v1')!==null){
-                localStorage.setItem(marker,'existing');return;
-              }
-              const written=[];
-              try {
-                for(const k of keys){localStorage.setItem(k,JSON.stringify(seed[k]));written.push(k);}
-                localStorage.setItem(marker,'installed');
-              }catch(e){
-                for(const k of written)localStorage.removeItem(k);
-                console.error('Default data initialization failed',e);
-              }
-            }catch(e){console.error(e);}
+          patch = """<script id="cp-map-panel">
+          (() => {
+            const url='https://fivemap.pukusyou.com/map?s=2c8109773f2e0d21bae824e48867937f';
+            function init(){
+              if(document.getElementById('cp-map-launch'))return;
+              const button=document.createElement('button');
+              button.id='cp-map-launch';button.textContent='マップ';
+              button.style.cssText='cursor:pointer;padding:8px 14px;border-radius:7px;background:#293b52;color:#e5edf7;border:1px solid #526780;';
+              const candidates=[...document.querySelectorAll('button,a')];
+              const anchor=candidates.find(x=>x.textContent.trim()==='クラフトツール')||candidates.find(x=>x.textContent.trim()==='設定');
+              if(anchor)anchor.insertAdjacentElement('beforebegin',button);
+              else {button.style.position='fixed';button.style.right='12px';button.style.bottom='12px';button.style.zIndex='9999';document.body.append(button);}
+              const panel=document.createElement('section');
+              panel.style.cssText='position:fixed;inset:40px 8px 8px;z-index:10000;background:#101923;border:1px solid #526780;border-radius:9px;display:none;flex-direction:column;overflow:hidden;';
+              const bar=document.createElement('div');bar.style.cssText='display:flex;align-items:center;gap:8px;padding:8px;color:#fff;background:#172231;';
+              const title=document.createElement('strong');title.textContent='FiveM マップ';title.style.flex='1';bar.append(title);
+              const frame=document.createElement('iframe');frame.style.cssText='border:0;width:100%;flex:1;min-height:0;background:#fff;';
+              frame.setAttribute('sandbox','allow-scripts allow-same-origin allow-forms');
+              function action(label,fn){const b=document.createElement('button');b.textContent=label;b.style.cssText=button.style.cssText;b.onclick=fn;bar.append(b);}
+              action('再読み込み',()=>{frame.src=url;});
+              action('閉じる',()=>{panel.style.display='none';});
+              panel.append(bar,frame);document.body.append(panel);
+              button.onclick=()=>{panel.style.display='flex';if(!frame.hasAttribute('src'))frame.src=url;};
+            }
+            if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',init);else init();
           })();
-          </script>""".replace('PAYLOAD',payload)
-          assert html.count('</head>') == 1
-          html = html.replace('</head>',js+'</head>',1)
+          </script>"""
+          assert 'cp-map-panel' not in html and html.count('</body>') == 1
+          html=html.replace('</body>',patch+'</body>',1)
           contents['index.html'] = html.encode('utf-8')
           assert set(contents) == {'manifest.json','index.html','settings.html','chat.html','chat.js','app-shell.js'}
           for name in ('index.html','settings.html','chat.html','chat.js','app-shell.js'):
               assert len(contents[name]) <= 1048576, f'{name} exceeds engine limit'
               print(name,len(contents[name]))
-          manifest['version'] = '2.2.54'
+          manifest['version'] = '2.2.55'
           for name in manifest['sha256']:
               manifest['sha256'][name] = hashlib.sha256(contents[name]).hexdigest()
           contents['manifest.json'] = (json.dumps(manifest, ensure_ascii=False, indent=2) + '\n').encode('utf-8')
-          out = Path('CraftPlanner_UI_Update_v2.2.54.zip')
+          out = Path('CraftPlanner_UI_Update_v2.2.55.zip')
           with zipfile.ZipFile(out, 'w', compression=zipfile.ZIP_DEFLATED) as z:
               for name, data in contents.items():
                   z.writestr(name, data)
           with zipfile.ZipFile(out) as z:
               m = json.loads(z.read('manifest.json'))
-              assert m['version'] == '2.2.54'
+              assert m['version'] == '2.2.55'
               for name, digest in m['sha256'].items():
                   assert hashlib.sha256(z.read(name)).hexdigest() == digest
           digest = hashlib.sha256(out.read_bytes()).hexdigest()
@@ -110,12 +94,12 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          if gh release view v2.2.54 >/dev/null 2>&1; then
-            echo 'v2.2.54 already exists; refusing to overwrite it' >&2
+          if gh release view v2.2.55 >/dev/null 2>&1; then
+            echo 'v2.2.55 already exists; refusing to overwrite it' >&2
             exit 1
           fi
-          gh release create v2.2.54 CraftPlanner_UI_Update_v2.2.54.zip             --title 'Craft Planner UI v2.2.54'             --notes 'Reduce bundled image sizes to improve updater compatibility; preserve existing data.'             --latest
-          gh release view v2.2.54 --json assets --jq '.assets[].name' | grep -Fx 'CraftPlanner_UI_Update_v2.2.54.zip'
+          gh release create v2.2.55 CraftPlanner_UI_Update_v2.2.55.zip             --title 'Craft Planner UI v2.2.55'             --notes 'Add embedded FiveM map panel; preserve existing UI and default data.'             --latest
+          gh release view v2.2.55 --json assets --jq '.assets[].name' | grep -Fx 'CraftPlanner_UI_Update_v2.2.55.zip'
       - name: Update automatic updater metadata
         shell: bash
         run: |
@@ -125,14 +109,14 @@ jobs:
           from pathlib import Path
           p=Path('latest-ui.json')
           data=json.loads(p.read_text(encoding='utf-8'))
-          assert data['version'] == '2.2.53', 'Latest version changed; inspect before publishing'
-          data['version']='2.2.54'
-          data['url']='https://github.com/${{ github.repository }}/releases/download/v2.2.54/CraftPlanner_UI_Update_v2.2.54.zip'
+          assert data['version'] == '2.2.54', 'Latest version changed; inspect before publishing'
+          data['version']='2.2.55'
+          data['url']='https://github.com/${{ github.repository }}/releases/download/v2.2.55/CraftPlanner_UI_Update_v2.2.55.zip'
           data['sha256']=Path('release-sha256.txt').read_text().strip()
           p.write_text(json.dumps(data,indent=2,ensure_ascii=False)+'\n',encoding='utf-8')
           PY
           git config user.name 'github-actions[bot]'
           git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
           git add latest-ui.json
-          git commit -m 'Publish Craft Planner UI v2.2.54'
+          git commit -m 'Publish Craft Planner UI v2.2.55'
           git push
