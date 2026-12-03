@@ -23,7 +23,7 @@ jobs:
           set -euo pipefail
           curl --fail --location --retry 3             'https://github.com/${{ github.repository }}/releases/download/v2.2.54/CraftPlanner_UI_Update_v2.2.54.zip'             -o previous.zip
           echo 'c27a2ee21f4d56f7016a61c66485ecd54368b3234b3895f9fd108a94c9ebe3b3  previous.zip' | sha256sum -c -
-      - name: Patch UI, regenerate hashes, and package v2.2.55
+      - name: Patch UI, regenerate hashes, and package v2.2.56
         shell: bash
         run: |
           set -euo pipefail
@@ -36,52 +36,57 @@ jobs:
           assert manifest['version'] == '2.2.54'
           for name, expected in manifest['sha256'].items():
               assert hashlib.sha256(contents[name]).hexdigest() == expected, f'Original hash mismatch: {name}'
-          html = contents['index.html'].decode('utf-8')
-          patch = """<script id="cp-map-panel">
-          (() => {
+          shell = contents['app-shell.js'].decode('utf-8')
+          patch = r"""
+          ;(() => {
             const url='https://fivemap.pukusyou.com/map?s=2c8109773f2e0d21bae824e48867937f';
-            function init(){
+            function mount(){
               if(document.getElementById('cp-map-launch'))return;
+              const items=[...document.querySelectorAll('a,button,[role="button"]')];
+              const chat=items.find(e=>e.textContent.trim().includes('チャット') && (e.textContent.trim().length<12));
+              if(!chat)return;
               const button=document.createElement('button');
-              button.id='cp-map-launch';button.textContent='マップ';
-              button.style.cssText='cursor:pointer;padding:8px 14px;border-radius:7px;background:#293b52;color:#e5edf7;border:1px solid #526780;';
-              const candidates=[...document.querySelectorAll('button,a')];
-              const anchor=candidates.find(x=>x.textContent.trim()==='クラフトツール')||candidates.find(x=>x.textContent.trim()==='設定');
-              if(anchor)anchor.insertAdjacentElement('beforebegin',button);
-              else {button.style.position='fixed';button.style.right='12px';button.style.bottom='12px';button.style.zIndex='9999';document.body.append(button);}
+              button.id='cp-map-launch';button.className=chat.className;
+              button.textContent='◇ マップ';button.type='button';
+              button.style.cssText=chat.style.cssText;
+              chat.replaceWith(button);
               const panel=document.createElement('section');
-              panel.style.cssText='position:fixed;inset:40px 8px 8px;z-index:10000;background:#101923;border:1px solid #526780;border-radius:9px;display:none;flex-direction:column;overflow:hidden;';
-              const bar=document.createElement('div');bar.style.cssText='display:flex;align-items:center;gap:8px;padding:8px;color:#fff;background:#172231;';
-              const title=document.createElement('strong');title.textContent='FiveM マップ';title.style.flex='1';bar.append(title);
-              const frame=document.createElement('iframe');frame.style.cssText='border:0;width:100%;flex:1;min-height:0;background:#fff;';
+              panel.style.cssText='position:fixed;top:30px;right:0;bottom:0;left:175px;z-index:2147483000;background:#121824;display:none;flex-direction:column;-webkit-app-region:no-drag';
+              const bar=document.createElement('div');
+              bar.style.cssText='display:flex;gap:10px;padding:8px;color:white;background:#1b2636';
+              const frame=document.createElement('iframe');
               frame.setAttribute('sandbox','allow-scripts allow-same-origin allow-forms');
-              function action(label,fn){const b=document.createElement('button');b.textContent=label;b.style.cssText=button.style.cssText;b.onclick=fn;bar.append(b);}
-              action('再読み込み',()=>{frame.src=url;});
-              action('閉じる',()=>{panel.style.display='none';});
+              frame.style.cssText='width:100%;flex:1;min-height:0;border:0;background:white';
+              const title=document.createElement('strong');title.textContent='FiveM マップ';title.style.flex='1';bar.append(title);
+              for(const [label,fn] of [['再読み込み',()=>frame.src=url],['閉じる',()=>panel.style.display='none']]){
+                const b=document.createElement('button');b.textContent=label;b.onclick=fn;bar.append(b);
+              }
               panel.append(bar,frame);document.body.append(panel);
-              button.onclick=()=>{panel.style.display='flex';if(!frame.hasAttribute('src'))frame.src=url;};
+              button.onclick=()=>{panel.style.left=Math.round(button.getBoundingClientRect().right+8)+'px';panel.style.display='flex';if(!frame.hasAttribute('src'))frame.src=url;};
+              document.addEventListener('click',e=>{if(!panel.contains(e.target)&&!button.contains(e.target))panel.style.display='none';},true);
             }
-            if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',init);else init();
+            function start(){mount();new MutationObserver(mount).observe(document.body,{childList:true,subtree:true});}
+            if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',start);else start();
           })();
-          </script>"""
-          assert 'cp-map-panel' not in html and html.count('</body>') == 1
-          html=html.replace('</body>',patch+'</body>',1)
-          contents['index.html'] = html.encode('utf-8')
+          """
+          contents['app-shell.js']=(shell+'\n'+patch).encode('utf-8')
+          contents['chat.js']=b'/* Chat disabled in v2.2.56 */'
+          contents['chat.html']=('<!doctype html><html lang="ja"><meta charset="utf-8"><title>Craft Planner</title><body style="background:#121824;color:white"><p>チャット機能は終了しました。</p><a href="index.html" style="color:white">クラフトツールに戻る</a><script src="app-shell.js"></script></body></html>').encode('utf-8')
           assert set(contents) == {'manifest.json','index.html','settings.html','chat.html','chat.js','app-shell.js'}
           for name in ('index.html','settings.html','chat.html','chat.js','app-shell.js'):
               assert len(contents[name]) <= 1048576, f'{name} exceeds engine limit'
               print(name,len(contents[name]))
-          manifest['version'] = '2.2.55'
+          manifest['version'] = '2.2.56'
           for name in manifest['sha256']:
               manifest['sha256'][name] = hashlib.sha256(contents[name]).hexdigest()
           contents['manifest.json'] = (json.dumps(manifest, ensure_ascii=False, indent=2) + '\n').encode('utf-8')
-          out = Path('CraftPlanner_UI_Update_v2.2.55.zip')
+          out = Path('CraftPlanner_UI_Update_v2.2.56.zip')
           with zipfile.ZipFile(out, 'w', compression=zipfile.ZIP_DEFLATED) as z:
               for name, data in contents.items():
                   z.writestr(name, data)
           with zipfile.ZipFile(out) as z:
               m = json.loads(z.read('manifest.json'))
-              assert m['version'] == '2.2.55'
+              assert m['version'] == '2.2.56'
               for name, digest in m['sha256'].items():
                   assert hashlib.sha256(z.read(name)).hexdigest() == digest
           digest = hashlib.sha256(out.read_bytes()).hexdigest()
@@ -94,12 +99,12 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          if gh release view v2.2.55 >/dev/null 2>&1; then
-            echo 'v2.2.55 already exists; refusing to overwrite it' >&2
+          if gh release view v2.2.56 >/dev/null 2>&1; then
+            echo 'v2.2.56 already exists; refusing to overwrite it' >&2
             exit 1
           fi
-          gh release create v2.2.55 CraftPlanner_UI_Update_v2.2.55.zip             --title 'Craft Planner UI v2.2.55'             --notes 'Add embedded FiveM map panel; preserve existing UI and default data.'             --latest
-          gh release view v2.2.55 --json assets --jq '.assets[].name' | grep -Fx 'CraftPlanner_UI_Update_v2.2.55.zip'
+          gh release create v2.2.56 CraftPlanner_UI_Update_v2.2.56.zip             --title 'Craft Planner UI v2.2.56'             --notes 'Replace chat menu with map; disable chat client; preserve existing data.'             --latest
+          gh release view v2.2.56 --json assets --jq '.assets[].name' | grep -Fx 'CraftPlanner_UI_Update_v2.2.56.zip'
       - name: Update automatic updater metadata
         shell: bash
         run: |
@@ -109,14 +114,14 @@ jobs:
           from pathlib import Path
           p=Path('latest-ui.json')
           data=json.loads(p.read_text(encoding='utf-8'))
-          assert data['version'] == '2.2.54', 'Latest version changed; inspect before publishing'
-          data['version']='2.2.55'
-          data['url']='https://github.com/${{ github.repository }}/releases/download/v2.2.55/CraftPlanner_UI_Update_v2.2.55.zip'
+          assert data['version'] == '2.2.55', 'Latest version changed; inspect before publishing'
+          data['version']='2.2.56'
+          data['url']='https://github.com/${{ github.repository }}/releases/download/v2.2.56/CraftPlanner_UI_Update_v2.2.56.zip'
           data['sha256']=Path('release-sha256.txt').read_text().strip()
           p.write_text(json.dumps(data,indent=2,ensure_ascii=False)+'\n',encoding='utf-8')
           PY
           git config user.name 'github-actions[bot]'
           git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
           git add latest-ui.json
-          git commit -m 'Publish Craft Planner UI v2.2.55'
+          git commit -m 'Publish Craft Planner UI v2.2.56'
           git push
