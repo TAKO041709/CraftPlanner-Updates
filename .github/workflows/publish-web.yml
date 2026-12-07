@@ -1,0 +1,58 @@
+name: Publish Craft Planner Web
+on:
+  workflow_dispatch:
+  workflow_run:
+    workflows: ["Publish Craft Planner UI update"]
+    types: [completed]
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+concurrency:
+  group: craftplanner-pages
+  cancel-in-progress: false
+jobs:
+  deploy:
+    if: github.event_name == 'workflow_dispatch' || github.event.workflow_run.conclusion == 'success'
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+      - name: Download verified UI
+        run: |
+          python3 - <<'PY'
+          import json, hashlib, urllib.request, zipfile, io
+          from pathlib import Path
+          m=json.loads(Path('latest-ui.json').read_text())
+          assert m['url'].startswith('https://github.com/TAKO041709/CraftPlanner-Updates/releases/download/')
+          raw=urllib.request.urlopen(m['url']).read()
+          assert hashlib.sha256(raw).hexdigest()==m['sha256']
+          out=Path('site');out.mkdir()
+          with zipfile.ZipFile(io.BytesIO(raw)) as z:
+              manifest=json.loads(z.read('manifest.json'))
+              assert manifest['version']==m['version']
+              for name in ('index.html','settings.html','app-shell.js','chat.html','chat.js'):
+                  data=z.read(name)
+                  assert hashlib.sha256(data).hexdigest()==manifest['sha256'][name]
+                  (out/name).write_bytes(data)
+          (out/'version.json').write_text(json.dumps({'version':m['version']}))
+          script=""";(()=>{const current=VERSION;async function check(){try{const r=await fetch('version.json?t='+Date.now(),{cache:'no-store'});if(!r.ok)return;const v=await r.json();if(v.version!==current&&!document.getElementById('cp-web-update')){const b=document.createElement('button');b.id='cp-web-update';b.textContent='新版 '+v.version+' に更新';b.style.cssText='position:fixed;right:12px;top:12px;z-index:2147483647;padding:12px;background:#31599b;color:white;border:0;border-radius:8px';b.onclick=()=>{const u=new URL(location.href);u.searchParams.set('v',v.version);location.href=u.href};document.body.append(b)}}catch{}}setInterval(check,60000);window.addEventListener('focus',check);})();""".replace('VERSION',json.dumps(m['version']))
+          (out/'web-update.js').write_text(script)
+          for name in ('index.html','settings.html','chat.html'):
+              p=out/name
+              html=p.read_text()
+              if '</body>' in html: html=html.replace('</body>','<script src="web-update.js"></script></body>',1)
+              else: html+='<script src="web-update.js"></script>'
+              p.write_text(html)
+          (out/'.nojekyll').touch()
+          PY
+      - uses: actions/configure-pages@v5
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: site
+      - uses: actions/deploy-pages@v4
+        id: deployment
