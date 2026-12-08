@@ -16,10 +16,10 @@ jobs:
           raw=urllib.request.urlopen(m['url']).read()
           assert hashlib.sha256(raw).hexdigest()==m['sha256']
           with zipfile.ZipFile(io.BytesIO(raw)) as z:
-              for name in ('settings.html','app-shell.js'):
+              for name in ('index.html',):
                   s=z.read(name).decode('utf-8')
                   print('FILE',name)
-                  pattern=r'書き出し|エクスポート|データ保存|exportData|exportBackup|saveBackup|localStorage|showSaveDialog'
+                  pattern=r'localStorage|storageKey|STORAGE_KEY|plannerBackup'
                   matches=list(re.finditer(pattern,s,re.I))
                   spans=[]
                   for match in matches:
