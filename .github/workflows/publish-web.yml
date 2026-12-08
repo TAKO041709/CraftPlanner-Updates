@@ -53,7 +53,7 @@ jobs:
           nav='<nav id="cp-static-nav" style="position:fixed;bottom:0;left:0;right:0;z-index:2147483647;display:flex;justify-content:center;gap:12px;padding:12px;background:#111b25;border-top:1px solid #34465e"><a href="index.html">クラフト</a><a href="map.html">マップ</a><a href="gimmick.html">ギミック</a><a href="settings.html">設定</a></nav>'
           css='#cp-static-nav a{color:#64d9cf;background:#203b43;padding:10px 16px;border-radius:8px;text-decoration:none;font-weight:bold}body{padding-bottom:80px!important}#cp-map-launch{display:none!important}@media(max-width:600px){#cp-static-nav{gap:4px!important}#cp-static-nav a{padding:10px 8px;font-size:13px}}'
           (out/'web-theme.css').write_text(theme+css)
-          for name in ('index.html','settings.html','chat.html'):
+          for name in ('index.html','settings.html'):
               p=out/name
               html=p.read_text()
               head='<link rel="stylesheet" href="web-theme.css?v='+revision+'">'
