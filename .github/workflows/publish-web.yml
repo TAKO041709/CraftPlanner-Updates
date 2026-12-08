@@ -6,6 +6,7 @@ on:
     types: [completed]
 permissions:
   contents: read
+  actions: read
   pages: write
   id-token: write
 concurrency:
@@ -71,5 +72,18 @@ jobs:
       - uses: actions/upload-pages-artifact@v3
         with:
           path: site
+      - name: Wait for Pages artifact to become visible
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          for i in $(seq 1 24); do
+            if gh api "repos/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID/artifacts" --jq '.artifacts[] | select(.name == "github-pages" and .expired == false) | .id' | grep -q '[0-9]'; then
+              sleep 5
+              exit 0
+            fi
+            sleep 5
+          done
+          echo "Pages artifact not visible after 120 seconds"
+          exit 1
       - uses: actions/deploy-pages@v4
         id: deployment
