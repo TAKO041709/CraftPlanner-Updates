@@ -48,7 +48,7 @@ jobs:
           tools=""";(()=>{function mount(){if(document.getElementById('cp-web-tools'))return;const root=document.createElement('nav');root.id='cp-web-tools';root.style.cssText='position:sticky;top:0;z-index:2147482000;display:flex;gap:8px;padding:10px;background:#111b25';const panel=document.createElement('section');panel.id='cp-web-panel';panel.style.inset='0';const bar=document.createElement('header');const title=document.createElement('strong');title.style.flex='1';const external=document.createElement('a');external.textContent='別タブで開く';external.target='_blank';external.rel='noopener noreferrer';const close=document.createElement('button');close.textContent='閉じる';close.onclick=()=>panel.style.display='none';const frame=document.createElement('iframe');bar.append(title,external,close);panel.append(bar,frame);for(const [label,url] of [['マップ','https://fivemap.pukusyou.com/map?s=2c8109773f2e0d21bae824e48867937f'],['ギミック練習','https://tako041709.github.io/fivem-gimmick/']]){const b=document.createElement('button');b.textContent=label;b.style.flex='1';b.onclick=()=>{title.textContent=label;external.href=url;frame.src=url;panel.style.display='flex'};root.append(b)}document.body.prepend(root);document.body.append(panel);function clean(){for(const e of document.querySelectorAll('button,a,[role=tab],[role=button]')){const t=e.textContent.trim();if(t.length<35&&(/罰金[・･／/ ]*利益計算|罰金計算/.test(t)))e.style.setProperty('display','none','important')}for(const e of document.querySelectorAll('h1,h2,h3,strong,b,div,span')){if(e.textContent.trim()!=='FiveM Craft Planner'||e.id==='cp-site-header'||e.closest('#cp-site-header'))continue;let p=e;for(let i=0;i<5&&p.parentElement;i++,p=p.parentElement){if(p.textContent.includes('クラフト素材・ポイント計算ツール')&&p.textContent.trim().length<160){p.style.display='none';break}}}for(const s of document.querySelectorAll('select')){if([...s.options].some(o=>o.textContent.trim()==='街1')&&[...s.options].some(o=>o.textContent.trim()==='街2')){if(s.selectedIndex!==0){s.selectedIndex=0;s.dispatchEvent(new Event('change',{bubbles:true}))}s.style.display='none';const p=s.parentElement;if(p&&p.textContent.includes('名前変更'))p.style.display='none'}}for(const e of document.querySelectorAll('button,span,label,small')){const t=e.textContent.trim();if(t==='名前変更'||t==='✎ 名前変更'||t==='街'||t==='🏙️ 街'||t.includes('ドラッグで移動 / 端でサイズ変更')&&t.length<40)e.style.display='none'}}clean();new MutationObserver(clean).observe(document.body,{childList:true,subtree:true})}if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',mount);else mount()})();"""
           (out/'web-tools.js').write_text(tools)
           import re
-          revision='web18-'+__import__('os').environ['GITHUB_RUN_ID']
+          revision='web19-'+__import__('os').environ['GITHUB_RUN_ID']
           (out/'version.json').write_text(json.dumps({'version':revision}))
           (out/'web-update.js').write_text(script.replace(json.dumps(m['version']),json.dumps(revision),1))
           nav='<div id="cp-site-header"><small>FIVEM / TOOLS</small><b>Craft Planner</b></div><aside id="cp-static-nav"><a href="reward.html">報酬計算</a><a href="index.html">クラフトツール</a><a href="map.html">マップ</a><a href="gimmick.html">ギミック練習</a><a href="settings.html">設定</a></aside>'
@@ -64,6 +64,28 @@ jobs:
               html,n=re.subn(r'</body\s*>',lambda x:nav+clean+'<script src="web-update.js?v='+revision+'"></script>'+x.group(),html,count=1,flags=re.I)
               assert n and 'id="cp-static-nav"' in html, name+' missing navigation'
               html=html.replace('href="'+name+'"','href="'+name+'" aria-current="page"',1)
+              if name=='settings.html':
+                  # Replace desktop-only initialization and export with browser implementation.
+                  start=html.index("const key=document.getElementById('key')")
+                  end=html.index("const dataStatus=document.getElementById('dataStatus');",start)
+                  html=html[:start]+html[end:]
+                  start=html.index("document.getElementById('exportData').onclick=")
+                  end=html.index("document.getElementById('importData').onclick=",start)
+                  export_js="""document.getElementById('exportData').onclick=()=>{
+                    try{
+                      const fields={recipes:'recipes.v1',owned:'owned.v1',baseMaterials:'base.v1',tags:'tags.v1',baseCategories:'baseCategories.v1',references:'references.v1'};
+                      const defaults={recipes:[],owned:{},baseMaterials:[],tags:[],baseCategories:{},references:[]};
+                      const cities=[0,1].map(i=>Object.fromEntries(Object.entries(fields).map(([f,k])=>[f,JSON.parse(localStorage.getItem('fivemCraftPlanner.'+k+(i===1?'.city2':''))??JSON.stringify(defaults[f]))])));
+                      const activeCity=localStorage.getItem('fivemCraftPlanner.activeCity.v1')==='1'?1:0;
+                      const cityNames=JSON.parse(localStorage.getItem('fivemCraftPlanner.cities.v1')||'["街1","街2"]');
+                      const data={version:6,cityNames,activeCity,cities,...cities[activeCity]};
+                      const url=URL.createObjectURL(new Blob([JSON.stringify(data,null,2)],{type:'application/json'}));
+                      const a=document.createElement('a');a.href=url;a.download='fivem-craft-backup-'+new Date().toISOString().slice(0,10)+'.json';document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),30000);
+                      dataStatus.textContent='バックアップのダウンロードを開始しました。';
+                    }catch(e){dataStatus.textContent='保存失敗: '+e.message}
+                  };
+                  """
+                  html=html[:start]+export_js+html[end:]
               if name=='index.html':
                   old='const crimeFixedFines=500000+50000+100000+100000+70000;'
                   assert html.count(old)==1, 'Fixed fine source changed'
