@@ -48,6 +48,13 @@ jobs:
               if '</body>' in html: html=html.replace('</body>','<script src="web-update.js"></script></body>',1)
               else: html+='<script src="web-update.js"></script>'
               p.write_text(html)
+          navigation = """;(()=>{function mount(){if(document.getElementById('cp-web-nav'))return;const nav=document.createElement('div');nav.id='cp-web-nav';nav.style.cssText='position:fixed;left:8px;bottom:42px;width:150px;z-index:2147483646;display:grid;gap:6px';const panel=document.createElement('section');panel.style.cssText='position:fixed;inset:30px 0 0 175px;background:#121824;z-index:2147483645;display:none;flex-direction:column';const bar=document.createElement('div');bar.style.cssText='display:flex;gap:12px;padding:10px;background:#1b2636;color:white';const link=document.createElement('a');link.textContent='別タブで開く';link.target='_blank';link.rel='noopener noreferrer';link.style.color='white';const close=document.createElement('button');close.textContent='閉じる';close.onclick=()=>panel.style.display='none';bar.append(link,close);const frame=document.createElement('iframe');frame.style.cssText='width:100%;flex:1;min-height:0;border:0';frame.setAttribute('sandbox','allow-scripts allow-same-origin allow-forms');panel.append(bar,frame);for(const [label,url] of [['マップ','https://fivemap.pukusyou.com/map?s=2c8109773f2e0d21bae824e48867937f'],['ギミック','https://tako041709.github.io/fivem-gimmick/']]){const b=document.createElement('button');b.textContent=label;b.style.cssText='padding:10px;text-align:left;background:#1b2636;color:white;border:1px solid #34465e;border-radius:7px;cursor:pointer';b.onclick=()=>{link.href=url;frame.src=url;panel.style.display='flex'};nav.append(b)}document.body.append(nav,panel);document.addEventListener('click',e=>{if(!nav.contains(e.target)&&!panel.contains(e.target))panel.style.display='none'},true);const css=document.createElement('style');css.textContent='#cp-map-launch{display:none!important}@media(max-width:600px){#cp-web-nav{width:105px;left:4px}#cp-web-nav+section{left:0!important;top:0!important;z-index:2147483647!important}}';document.head.append(css)}if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',mount);else mount()})();"""
+          (out/'web-nav.js').write_text(navigation)
+          for name in ('index.html','settings.html','chat.html'):
+              p=out/name
+              html=p.read_text()
+              html=html.replace('<script src="web-update.js"></script>','<script src="web-update.js"></script><script src="web-nav.js"></script>')
+              p.write_text(html)
           (out/'.nojekyll').touch()
           PY
       - uses: actions/configure-pages@v5
