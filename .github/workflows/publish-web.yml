@@ -48,7 +48,7 @@ jobs:
           tools=""";(()=>{function mount(){if(document.getElementById('cp-web-tools'))return;const root=document.createElement('nav');root.id='cp-web-tools';root.style.cssText='position:sticky;top:0;z-index:2147482000;display:flex;gap:8px;padding:10px;background:#111b25';const panel=document.createElement('section');panel.id='cp-web-panel';panel.style.inset='0';const bar=document.createElement('header');const title=document.createElement('strong');title.style.flex='1';const external=document.createElement('a');external.textContent='別タブで開く';external.target='_blank';external.rel='noopener noreferrer';const close=document.createElement('button');close.textContent='閉じる';close.onclick=()=>panel.style.display='none';const frame=document.createElement('iframe');bar.append(title,external,close);panel.append(bar,frame);for(const [label,url] of [['マップ','https://fivemap.pukusyou.com/map?s=2c8109773f2e0d21bae824e48867937f'],['ギミック練習','https://tako041709.github.io/fivem-gimmick/']]){const b=document.createElement('button');b.textContent=label;b.style.flex='1';b.onclick=()=>{title.textContent=label;external.href=url;frame.src=url;panel.style.display='flex'};root.append(b)}document.body.prepend(root);document.body.append(panel);function clean(){for(const e of document.querySelectorAll('button,a,[role=tab],[role=button]')){const t=e.textContent.trim();if(t.length<35&&(/罰金[・･／/ ]*利益計算|罰金計算/.test(t)))e.style.setProperty('display','none','important')}for(const e of document.querySelectorAll('h1,h2,h3,strong,b,div,span')){if(e.textContent.trim()!=='FiveM Craft Planner'||e.id==='cp-site-header'||e.closest('#cp-site-header'))continue;let p=e;for(let i=0;i<5&&p.parentElement;i++,p=p.parentElement){if(p.textContent.includes('クラフト素材・ポイント計算ツール')&&p.textContent.trim().length<160){p.style.display='none';break}}}for(const s of document.querySelectorAll('select')){if([...s.options].some(o=>o.textContent.trim()==='街1')&&[...s.options].some(o=>o.textContent.trim()==='街2')){if(s.selectedIndex!==0){s.selectedIndex=0;s.dispatchEvent(new Event('change',{bubbles:true}))}s.style.display='none';const p=s.parentElement;if(p&&p.textContent.includes('名前変更'))p.style.display='none'}}for(const e of document.querySelectorAll('button,span,label,small')){const t=e.textContent.trim();if(t==='名前変更'||t==='✎ 名前変更'||t==='街'||t==='🏙️ 街'||t.includes('ドラッグで移動 / 端でサイズ変更')&&t.length<40)e.style.display='none'}}clean();new MutationObserver(clean).observe(document.body,{childList:true,subtree:true})}if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',mount);else mount()})();"""
           (out/'web-tools.js').write_text(tools)
           import re
-          revision='web20-'+__import__('os').environ['GITHUB_RUN_ID']
+          revision='web21-'+__import__('os').environ['GITHUB_RUN_ID']
           (out/'version.json').write_text(json.dumps({'version':revision}))
           (out/'web-update.js').write_text(script.replace(json.dumps(m['version']),json.dumps(revision),1))
           nav='<div id="cp-site-header"><small>FIVEM / TOOLS</small><b>Craft Planner</b></div><aside id="cp-static-nav"><a href="reward.html">報酬計算</a><a href="index.html">クラフトツール</a><a href="map.html">マップ</a><a href="gimmick.html">ギミック練習</a><a href="settings.html">設定</a></aside>'
@@ -104,6 +104,25 @@ jobs:
                   backdrop="""<script>(()=>{let outside=null;function isOutside(e,d){const r=d.getBoundingClientRect();return e.target===d&&(e.clientX<r.left||e.clientX>r.right||e.clientY<r.top||e.clientY>r.bottom)}document.addEventListener('pointerdown',e=>{const d=e.target;outside=d instanceof HTMLDialogElement&&d.open&&isOutside(e,d)?d:null},true);document.addEventListener('click',e=>{const d=outside;outside=null;if(d&&d.open&&isOutside(e,d)){const cancel=new Event('cancel',{cancelable:true});if(d.dispatchEvent(cancel))d.close()}},true)})();</script>"""
                   assert '</body>' in html
                   html=html.replace('</body>',backdrop+'</body>',1)
+              if name=='index.html':
+                  # Match original images only to their exact compressed seed counterparts.
+                  seed_match=re.search(r'\bconst\s+seed\s*=\s*',html)
+                  assert seed_match, 'Default seed not found'
+                  seed,_=json.JSONDecoder().raw_decode(html[seed_match.end():])
+                  original=json.loads(Path('default-data.json').read_text())
+                  image_map={}
+                  for field,key in [('recipes','fivemCraftPlanner.recipes.v1'),('references','fivemCraftPlanner.references.v1')]:
+                      originals={str(x.get('id')):x.get('image') for x in original[field] if x.get('id') and x.get('image')}
+                      for x in seed[key]:
+                          low=x.get('image')
+                          high=originals.get(str(x.get('id')))
+                          if low and high and low!=high:
+                              image_map[low]=high
+                  assert image_map, 'No matching original images'
+                  (out/'web-hd-images.json').write_text(json.dumps(image_map))
+                  hd="""<script>(()=>{fetch('web-hd-images.json?v=REVISION').then(r=>{if(!r.ok)throw Error('HD images unavailable');return r.json()}).then(map=>{function refresh(){for(const img of document.querySelectorAll('img')){const src=img.getAttribute('src');if(Object.prototype.hasOwnProperty.call(map,src)){img.src=map[src]}}}refresh();new MutationObserver(refresh).observe(document.body,{childList:true,subtree:true,attributes:true,attributeFilter:['src']})}).catch(console.warn)})();</script>""".replace('REVISION',revision)
+                  html=html.replace('</body>',hd+'</body>',1)
+                  print('Original image matches:',len(image_map))
               p.write_text(html)
           for name,title,url in [('map.html','マップ','https://fivemap.pukusyou.com/map?s=2c8109773f2e0d21bae824e48867937f'),('gimmick.html','ギミック','https://tako041709.github.io/fivem-gimmick/')]:
               (out/name).write_text('<!doctype html><html lang="ja"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>'+title+'</title><link rel="stylesheet" href="web-theme.css"><body style="margin:0"><header style="padding:12px">'+title+'　<a href="'+url+'" target="_blank" rel="noopener">別タブで開く</a></header><iframe title="'+title+'" src="'+url+'" style="width:100%;height:calc(100dvh - 112px);border:0"></iframe>'+nav.replace('href="'+name+'"','href="'+name+'" aria-current="page"')+'</body></html>')
