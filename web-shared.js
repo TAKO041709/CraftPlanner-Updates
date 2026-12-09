@@ -3,6 +3,10 @@
   'use strict';
   const tokenKey = 'cp-web-share-token-v1';
   const tokenPattern = /^[0-9a-f]{64}$/;
+  window.addEventListener('hashchange',()=>{
+    const incoming=new URLSearchParams(location.hash.slice(1)).get('share');
+    if(tokenPattern.test(incoming||''))location.reload();
+  });
   const fragment = new URLSearchParams(location.hash.slice(1));
   let token = fragment.get('share') || null;
   if (fragment.has('share')) {
