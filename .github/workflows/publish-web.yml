@@ -1,6 +1,11 @@
 name: Publish Craft Planner Web
 on:
   workflow_dispatch:
+  push:
+    branches: [main]
+    paths: ['.github/workflows/publish-web.yml']
+  schedule:
+    - cron: '17 * * * *'
   workflow_run:
     workflows: ["Publish Craft Planner UI update"]
     types: [completed]
@@ -14,7 +19,7 @@ concurrency:
   cancel-in-progress: false
 jobs:
   deploy:
-    if: github.event_name == 'workflow_dispatch' || github.event.workflow_run.conclusion == 'success'
+    if: github.event_name != 'workflow_run' || github.event.workflow_run.conclusion == 'success'
     runs-on: ubuntu-latest
     environment:
       name: github-pages
@@ -22,12 +27,47 @@ jobs:
     steps:
       - uses: actions/checkout@v4
         with:
-          ref: main
-      - name: Download verified UI
+          ref: ${{ github.event_name == 'push' && github.sha || 'main' }}
+      - name: Download verified UI and sync practice games
+        id: build
         run: |
           python3 - <<'PY'
           import json, hashlib, urllib.request, zipfile, io
           from pathlib import Path
+          import ast, re
+          source_url='https://raw.githubusercontent.com/TAKO041709/fivem-gimmick/main/index.html'
+          with urllib.request.urlopen(source_url,timeout=15) as response:
+              upstream=response.read(4_000_001)
+          if len(upstream)>4_000_000:
+              raise ValueError('Upstream practice site exceeds the catalog size limit')
+          match=re.search(r'\bconst\s+games\s*=\s*(\[[\s\S]*?\]);\s*const\s+groups\s*=\s*(\[[\s\S]*?\]);',upstream.decode('utf-8'))
+          if not match:
+              raise ValueError('Could not find the practice site catalog')
+          data={'games':json.loads(match.group(1)),'groups':ast.literal_eval(match.group(2))}
+          ids=[g['id'] for g in data['games']]
+          grouped=[gid for _, group_ids in data['groups'] for gid in group_ids]
+          if not ids or len(ids)!=len(set(ids)) or sorted(grouped)!=sorted(ids):
+              raise ValueError('Invalid or incomplete practice catalog')
+          for g in data['games']:
+              if not re.fullmatch(r'[a-z0-9_-]{1,60}',g['id']) or not all(isinstance(g[k],str) and g[k] for k in ('name','desc','html')):
+                  raise ValueError('Invalid practice game')
+          source_digest=hashlib.sha256(json.dumps(data,ensure_ascii=False,sort_keys=True).encode('utf-8')).hexdigest()
+          os=__import__('os')
+          if os.environ.get('GITHUB_EVENT_NAME')=='schedule':
+              current_url='https://tako041709.github.io/CraftPlanner-Updates/gimmick-source.json'
+              try:
+                  request=urllib.request.Request(current_url,headers={'Cache-Control':'no-cache'})
+                  with urllib.request.urlopen(request,timeout=10) as response:
+                      current_digest=json.load(response).get('sha256')
+              except (OSError,ValueError,AttributeError):
+                  current_digest=None
+              if source_digest==current_digest:
+                  with open(os.environ['GITHUB_OUTPUT'],'a') as output:
+                      print('deploy=false',file=output)
+                  print('Practice catalog unchanged; skipping deployment.')
+                  raise SystemExit(0)
+          with open(os.environ['GITHUB_OUTPUT'],'a') as output:
+              print('deploy=true',file=output)
           m=json.loads(Path('latest-ui.json').read_text())
           assert m['url'].startswith('https://github.com/TAKO041709/CraftPlanner-Updates/releases/download/')
           raw=urllib.request.urlopen(m['url']).read()
@@ -127,8 +167,7 @@ jobs:
           for name,title,url in [('map.html','マップ','https://fivemap.pukusyou.com/map?s=2c8109773f2e0d21bae824e48867937f'),('gimmick.html','ギミック','https://tako041709.github.io/fivem-gimmick/')]:
               (out/name).write_text('<!doctype html><html lang="ja"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>'+title+'</title><link rel="stylesheet" href="web-theme.css"><body style="margin:0"><header style="padding:12px">'+title+'　<a href="'+url+'" target="_blank" rel="noopener">別タブで開く</a></header><iframe title="'+title+'" src="'+url+'" style="width:100%;height:calc(100dvh - 112px);border:0"></iframe>'+nav.replace('href="'+name+'"','href="'+name+'" aria-current="page"')+'</body></html>')
           import html as escape_html
-          data=json.loads(Path('web-gimmicks.json').read_text())
-          assert len(data['games'])>=10
+          (out/'gimmick-source.json').write_text(json.dumps({'sha256':source_digest}))
           games={g['id']:g for g in data['games']}
           esc=escape_html.escape
           localnav=nav.replace('href="gimmick.html"','href="gimmick.html" aria-current="page"')
@@ -146,13 +185,17 @@ jobs:
               cards+='</div>'
           (out/'gimmick.html').write_text('<!doctype html><html lang="ja"><head>'+common+'<title>ギミック練習</title></head><body>'+localnav+'<section class="cp-training"><small style="color:#64d9cf">TRAINING CENTER / '+str(len(games))+' GAMES</small><h1>ギミック練習</h1><p>カテゴリからギミックを選んで練習を開始。</p>'+cards+'</section></body></html>')
           (out/'reward.html').write_text(Path('web-reward.html').read_text().replace('<!--NAV-->',nav.replace('href="reward.html"','href="reward.html" aria-current="page"')).replace('href="web-theme.css"','href="web-theme.css?v='+revision+'"').replace('</body>','<script src="web-update.js?v='+revision+'"></script></body>'))
+          print('Synced practice games:', len(data['games']))
           (out/'.nojekyll').touch()
           PY
       - uses: actions/configure-pages@v5
+        if: steps.build.outputs.deploy == 'true'
       - uses: actions/upload-pages-artifact@v3
+        if: steps.build.outputs.deploy == 'true'
         with:
           path: site
       - name: Wait for Pages artifact to become visible
+        if: steps.build.outputs.deploy == 'true'
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
@@ -166,4 +209,5 @@ jobs:
           echo "Pages artifact not visible after 120 seconds"
           exit 1
       - uses: actions/deploy-pages@v4
+        if: steps.build.outputs.deploy == 'true'
         id: deployment
