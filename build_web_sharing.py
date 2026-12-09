@@ -4,11 +4,13 @@ import sys,json,re,shutil
 
 SUPABASE_PUBLIC_CONFIG='{"url":"https://elxwyovbcwvfouskstwg.supabase.co","key":"sb_publishable_wGKKJGadDCIXP4HnDcIP0A_aT9aH91D"}'
 out=Path(sys.argv[1])
+asset_revision=json.loads((out/'version.json').read_text(encoding='utf-8'))['version']
+if not re.fullmatch(r'web[0-9]+-[0-9]+',asset_revision): raise ValueError('Invalid Web revision')
 def replace_once(s,old,new):
     if s.count(old)!=1: raise ValueError('Unexpected Web template: '+old[:95])
     return s.replace(old,new,1)
 def add_script(s):
-    return replace_once(s,'</head>','<meta name="referrer" content="no-referrer"><script src="web-shared.js"></script></head>')
+    return replace_once(s,'</head>','<meta name="referrer" content="no-referrer"><script src="web-shared.js?v='+asset_revision+'"></script></head>')
 
 index=(out/'index.html').read_text(encoding='utf-8')
 reward=(out/'reward.html').read_text(encoding='utf-8')
