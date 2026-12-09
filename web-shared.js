@@ -20,6 +20,7 @@
   const validSlot = /^(?:[01]:(?:recipe|material|tag|category|reference)|-1:roster)$/;
   let config, defaults, ready = false, view = {}, versions = {};
   let pending = new Map(), flushTimer = 0, writing = false, pulling = false, failed = false, conflict = false, changed = false;
+  let generation = 0;
   let binders = [], banner, label, retry, message = '共有データを確認中…';
   const clone = v => JSON.parse(JSON.stringify(v));
   const eq = (a,b) => JSON.stringify(a) === JSON.stringify(b);
@@ -94,9 +95,10 @@
     if(pulling||writing||pending.size||failed||(!force&&(document.hidden||!ready)))return;
     if(changed&&binders.some(b=>b.busy?.()))return;
     pulling=true;
+    const startGeneration=generation;
     try {
       const remote=await rpc('cpw_link_read');
-      if(!writing&&!pending.size&&!failed)applyRemote(remote);
+      if(generation===startGeneration&&!writing&&!pending.size&&!failed)applyRemote(remote);
     } catch(e) {if(e.code==='42501') failed=true;ui(e.code==='42501'?'この招待リンクは無効です':'共有の接続を確認できません',true);}
     finally {pulling=false}
   }
@@ -106,6 +108,7 @@
       if(!validSlot.test(slot))return false;
       const clean=sanitize(slot,value);
       if(eq(clean,view[slot]))continue;
+      generation++;
       view[slot]=clean;
       pending.set(slot,clean);
     }
