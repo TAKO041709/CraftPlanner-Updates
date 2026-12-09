@@ -45,7 +45,7 @@
   function ui(msg, actionable=false) {
     message = msg;
     if (label) label.textContent=msg;
-    if (retry) retry.hidden=!actionable;
+    if (retry) { retry.hidden=!(actionable||ready); retry.textContent=failed?'共有を再確認':'今すぐ同期'; }
   }
   function makeButton(text,fn) {
     const b=document.createElement('button'); b.type='button';b.textContent=text;b.addEventListener('click',fn);return b;
@@ -56,7 +56,17 @@
     banner.style.cssText='position:fixed;right:12px;bottom:10px;z-index:9999;background:#14212c;border:1px solid #37515b;padding:6px 8px;border-radius:8px;color:#e4edf2;display:flex;flex-wrap:wrap;gap:6px;align-items:center;max-width:calc(100vw - 24px);font-size:12px';
     label=document.createElement('span');label.setAttribute('role','status');label.textContent=message;
     retry=makeButton('更新を確認',()=>{if(failed&&pending.size&&!conflict){failed=false;void flush()}else if(failed&&pending.size&&conflict){if(!confirm('反映できなかったこのタブの変更を破棄して、共有データを読み直しますか？'))return;location.reload()}else if(!ready){location.reload()}else{void pull(true)}});
-    retry.hidden=true;
+    retry.hidden=!ready;
+    // A new tab opened through Craft Planner navigation must receive the same invitation.
+    // Other sites, the map and practice pages never receive the token in their URLs.
+    const folder=new URL('.',location.href).href;
+    for(const link of document.querySelectorAll('#cp-static-nav a[href]')){
+      const u=new URL(link.href,location.href);
+      if (!['index.html','reward.html','settings.html'].some(p=>u.origin+u.pathname===folder+p)) continue;
+      if(u.hash)continue;
+      u.hash=new URLSearchParams({share:token}).toString();
+      link.href=u.href;
+    }
     const quit=makeButton('共有を終了',()=>{if ((pending.size||writing)&&!confirm('保存未完了の変更があります。共有を終了しますか？')) return;try{sessionStorage.removeItem(tokenKey)}catch{};location.reload()});
     banner.append(label,retry,quit);
     document.body.append(banner);
