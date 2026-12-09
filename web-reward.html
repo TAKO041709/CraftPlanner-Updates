@@ -70,7 +70,11 @@ $('addPerson').addEventListener('submit',event=>{
   roster.push({id:'user-'+Date.now()+'-'+(++sequence),name});const saved=persist();field.value='';renderRoster();status(saved?'名前を追加しました。':'このブラウザには保存できませんでした。');field.focus();
 });
 const mediumCrimes=new Set(['飛行機墜落','現金輸送','宝石強盗','サーマル','タグボート']);
-for(const [name,amount] of crimes){
+const orderedCrimes=[
+  ...crimes.filter(([name])=>!mediumCrimes.has(name)),
+  ...crimes.filter(([name])=>mediumCrimes.has(name))
+];
+for(const [name,amount] of orderedCrimes){
   const medium=mediumCrimes.has(name),category=medium?'中型':'大型';
   $('crime').add(new Option('【'+category+'】 '+name,amount));
   const tr=document.createElement('tr'),nameCell=document.createElement('td'),amountCell=document.createElement('td'),tag=document.createElement('span');
