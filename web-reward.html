@@ -48,7 +48,7 @@ function renderRoster(){
   while(rowNames.length<roster.length)rowNames.push('');
   for(const p of roster){
     const row=document.createElement('div'),edit=document.createElement('input'),del=document.createElement('button');
-    row.className='roster-row';edit.value=p.name;edit.maxLength=60;edit.setAttribute('aria-label',p.name+'の名前を変更');
+    row.className='roster-row';edit.defaultValue=p.name;edit.value=p.name;edit.maxLength=60;edit.setAttribute('aria-label',p.name+'の名前を変更');
     edit.addEventListener('change',()=>{
       const next=edit.value.trim();
       if(!validName(next,p.id)){edit.value=p.name;status('空欄または同じ名前は登録できません。');return}
@@ -71,8 +71,8 @@ $('addPerson').addEventListener('submit',event=>{
 });
 const mediumCrimes=new Set(['飛行機墜落','現金輸送','宝石強盗','サーマル','タグボート']);
 const orderedCrimes=[
-  ...crimes.filter(([name])=>!mediumCrimes.has(name)),
-  ...crimes.filter(([name])=>mediumCrimes.has(name))
+  ...crimes.filter(([name])=>!mediumCrimes.has(name)).sort((a,b)=>b[1]-a[1]),
+  ...crimes.filter(([name])=>mediumCrimes.has(name)).sort((a,b)=>b[1]-a[1])
 ];
 for(const [name,amount] of orderedCrimes){
   const medium=mediumCrimes.has(name),category=medium?'中型':'大型';
