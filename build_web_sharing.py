@@ -52,14 +52,23 @@ index=replace_once(index,'''onclick="deleteRecipe('${r.id}')"''','''data-cp-dele
 index=replace_once(index,"$('recipeGrid').addEventListener('click',e=>{const btn=","$('recipeGrid').addEventListener('click',e=>{const edit=e.target.closest('[data-cp-edit]'),del=e.target.closest('[data-cp-delete]');if(edit){editRecipe(edit.dataset.cpEdit);return;}if(del){deleteRecipe(del.dataset.cpDelete);return;}const btn=")
 index=index.replace('value="${r.id}"','value="${esc(r.id)}"')
 reward=add_script(reward)
+reward=replace_once(reward,'<h1>報酬計算</h1>','<h1>報酬計算</h1><p id="reward-share-note" class="muted">個人モード：名簿を共有するには共通の招待リンクから開いてください。</p>')
 reward=replace_once(reward,"const persist=()=>{try{","const persist=()=>{if(window.CPShared?.requested)return window.CPShared.write({'-1:roster':roster});try{")
 reward=replace_once(reward,"};renderRoster();</script>", """};renderRoster();
-if(window.CPShared?.requested)window.CPShared.bind(get=>{
+if(window.CPShared?.requested){
+ document.getElementById('reward-share-note').textContent='共有の接続を確認中…';
+ window.CPShared.bind(get=>{
+ document.getElementById('reward-share-note').textContent='グループ共有：名簿を同期中。参加人数・金額の入力は各自のブラウザ用です。';
  roster=get('-1:roster');const ids=new Set(roster.map(p=>p.id));
  rowNames=rowNames.map(id=>ids.has(id)?id:'');
  for(const id of selected.keys())if(!ids.has(id))selected.delete(id);
  renderRoster();
-},()=>Boolean(document.querySelector('#roster:focus-within,#addPerson:focus-within')));
+},()=>{
+  const field=document.activeElement;
+  if(!field?.matches('#newName,#roster input'))return false;
+  return field.id==='newName'?Boolean(field.value.trim()):field.value!==field.defaultValue;
+ });
+}
 </script>""")
 settings=add_script(settings)
 # Do not present personal defaults as a group backup if the network read is not ready.
