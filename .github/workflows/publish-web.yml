@@ -3,7 +3,7 @@ on:
   workflow_dispatch:
   push:
     branches: [main]
-    paths: ['.github/workflows/publish-web.yml']
+    paths: ['.github/workflows/publish-web.yml', 'web-reward.html']
   schedule:
     - cron: '17 * * * *'
   workflow_run:
