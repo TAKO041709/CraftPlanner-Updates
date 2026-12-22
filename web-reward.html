@@ -10,14 +10,30 @@
 .reward-amounts .amount-header h2{margin:0}
 .reward-amounts .amount-status{font-size:12px;color:#a6bac9;min-height:1.4em;margin:8px 0 0}
 @media(max-width:1150px){.reward-amounts .amount-grid{grid-template-columns:1fr}}
-</style></head><body><!--NAV--><main class="reward"><h1>報酬計算</h1><div class="reward-grid"><section><h2>個人医金額</h2><table><thead><tr><th scope="col">名前<details><summary>名前管理</summary><form id="addPerson"><label for="newName">追加する名前</label><div class="roster-row"><input id="newName" maxlength="60" required><button type="submit">追加</button></div></form><p id="rosterStatus" role="status"></p><div id="roster"></div></details></th><th>金額</th></tr></thead><tbody id="people"></tbody></table></section><section><h2>犯罪・報酬計算</h2><label>行った犯罪<select id="crime"><option value="">選択してください</option></select></label><label>参加人数<input id="participants" type="number" min="1" step="1"></label><label>通常罰金人数<input id="normal" type="number" min="0" step="1"></label><label>1.5倍罰金人数<input id="extra" type="number" min="0" step="1"></label><label>利確金額<input id="profit" type="number" min="0" step="1"></label><div>合計罰金額<output id="fine">0</output></div><div>合計個人医金額<output id="medical">0</output></div><div>1人当たりの報酬<output id="reward">0</output></div><small>（利確 − 合計個人医 − 合計罰金）÷（参加人数＋1）</small><p id="warning" role="status"></p><button id="reset">↻ リセット</button></section><section><h2>犯罪リスト</h2><table><thead><tr><th>犯罪</th><th>罰金金額</th></tr></thead><tbody id="list"></tbody></table></section></div><section class="reward-amounts" aria-labelledby="rewardAmountsTitle">
-<div class="amount-header"><h2 id="rewardAmountsTitle">報酬額一覧</h2><small>犯罪ごとの報酬額を自由に記入できます（このブラウザに自動保存）</small></div>
+
+.reward-grid[hidden],.reward-amounts[hidden],#reward-share-note[hidden]{display:none!important}
+.reward .reward-amounts{margin-top:0}
+</style></head><body><!--NAV--><main class="reward"><h1>報酬計算</h1><div class="reward-grid"><section><h2>個人医金額</h2><table><thead><tr><th scope="col">名前<details><summary>名前管理</summary><form id="addPerson"><label for="newName">追加する名前</label><div class="roster-row"><input id="newName" maxlength="60" required><button type="submit">追加</button></div></form><p id="rosterStatus" role="status"></p><div id="roster"></div></details></th><th>金額</th></tr></thead><tbody id="people"></tbody></table></section><section><h2>犯罪・報酬計算</h2><label>行った犯罪<select id="crime"><option value="">選択してください</option></select></label><label>参加人数<input id="participants" type="number" min="1" step="1"></label><label>通常罰金人数<input id="normal" type="number" min="0" step="1"></label><label>1.5倍罰金人数<input id="extra" type="number" min="0" step="1"></label><label>利確金額<input id="profit" type="number" min="0" step="1"></label><div>合計罰金額<output id="fine">0</output></div><div>合計個人医金額<output id="medical">0</output></div><div>1人当たりの報酬<output id="reward">0</output></div><small>（利確 − 合計個人医 − 合計罰金）÷（参加人数＋1）</small><p id="warning" role="status"></p><button id="reset">↻ リセット</button></section><section><h2>犯罪リスト</h2><table><thead><tr><th>犯罪</th><th>罰金金額</th></tr></thead><tbody id="list"></tbody></table></section></div><section class="reward-amounts" aria-labelledby="rewardAmountsTitle" hidden>
+<div class="amount-header"><h2 id="rewardAmountsTitle">犯罪別の報酬額</h2><small>犯罪ごとの報酬額を自由に記入できます（このブラウザに自動保存）</small></div>
 <div class="amount-grid">
 <div><h3><span class="crime-tag crime-tag-large">大型</span></h3><table><thead><tr><th scope="col">犯罪</th><th scope="col">報酬額</th></tr></thead><tbody id="largeRewardAmounts"></tbody></table></div>
 <div><h3><span class="crime-tag crime-tag-medium">中型</span></h3><table><thead><tr><th scope="col">犯罪</th><th scope="col">報酬額</th></tr></thead><tbody id="mediumRewardAmounts"></tbody></table></div>
 </div>
 <p id="rewardAmountsStatus" class="amount-status" role="status"></p>
-</section></main><script>const names=["zengallon","胡蝶結唯","taka","岩倉タコ","いも","あじ","がに","さっつん","bebe","たくみ","メビウス","ベル","松本零","デン所","キャベツ","マム","Lee","青染紫苑","魔宮碧流","いつき","大吉"],crimes=[["飛行機墜落",6320000],["アーティファクト",11820000],["パレト銀行",10270000],["パシフィック銀行",12770000],["ボブキャット",8320000],["現金輸送",4820000],["宝石強盗",4770000],["ライフインベーダー",7820000],["ユニオン",11770000],["ソナー",9820000],["サーマル",6320000],["タグボート",4820000],["客船",8320000],["オイルリグ",8320000],["ヒューメイン",11820000],["飛行場襲撃",7820000],["サンディショア",12320000],["北ヨット",12320000],["カジノ",30770000]];const $=id=>document.getElementById(id),fmt=n=>n.toLocaleString('ja-JP',{maximumFractionDigits:0});
+</section></main><script>
+const amountView=new URLSearchParams(location.search).get('view')==='amounts';
+if(amountView){
+  document.title='報酬額一覧';
+  document.querySelector('.reward h1').textContent='報酬額一覧';
+  document.querySelector('.reward-grid').hidden=true;
+  document.querySelector('.reward-amounts').hidden=false;
+  const note=document.getElementById('reward-share-note');if(note)note.hidden=true;
+  const current=document.querySelector('#cp-static-nav [aria-current="page"]');
+  if(current)current.removeAttribute('aria-current');
+  const amountLink=document.querySelector('#cp-static-nav a[href="reward.html?view=amounts"]');
+  if(amountLink)amountLink.setAttribute('aria-current','page');
+}
+const names=["zengallon","胡蝶結唯","taka","岩倉タコ","いも","あじ","がに","さっつん","bebe","たくみ","メビウス","ベル","松本零","デン所","キャベツ","マム","Lee","青染紫苑","魔宮碧流","いつき","大吉"],crimes=[["飛行機墜落",6320000],["アーティファクト",11820000],["パレト銀行",10270000],["パシフィック銀行",12770000],["ボブキャット",8320000],["現金輸送",4820000],["宝石強盗",4770000],["ライフインベーダー",7820000],["ユニオン",11770000],["ソナー",9820000],["サーマル",6320000],["タグボート",4820000],["客船",8320000],["オイルリグ",8320000],["ヒューメイン",11820000],["飛行場襲撃",7820000],["サンディショア",12320000],["北ヨット",12320000],["カジノ",30770000]];const $=id=>document.getElementById(id),fmt=n=>n.toLocaleString('ja-JP',{maximumFractionDigits:0});
 const rosterKey='cp-reward-roster-v1';
 function readRoster(){
   try {
