@@ -14,7 +14,7 @@
 .reward-grid[hidden],.reward-amounts[hidden],#reward-share-note[hidden]{display:none!important}
 .reward .reward-amounts{margin-top:0}
 .reward-amounts #copyPersonalRewardAmounts{width:auto;margin-top:8px}.reward-amounts input:disabled{opacity:.65}.reward-amounts #copyPersonalRewardAmounts[hidden]{display:none!important}</style></head><body><!--NAV--><main class="reward"><h1>報酬計算</h1><div class="reward-grid"><section><h2>個人医金額</h2><table><thead><tr><th scope="col">名前<details><summary>名前管理</summary><form id="addPerson"><label for="newName">追加する名前</label><div class="roster-row"><input id="newName" maxlength="60" required><button type="submit">追加</button></div></form><p id="rosterStatus" role="status"></p><div id="roster"></div></details></th><th>金額</th></tr></thead><tbody id="people"></tbody></table></section><section><h2>犯罪・報酬計算</h2><label>行った犯罪<select id="crime"><option value="">選択してください</option></select></label><label>参加人数<input id="participants" type="number" min="1" step="1"></label><label>通常罰金人数<input id="normal" type="number" min="0" step="1"></label><label>1.5倍罰金人数<input id="extra" type="number" min="0" step="1"></label><label>利確金額<input id="profit" type="number" min="0" step="1"></label><div>合計罰金額<output id="fine">0</output></div><div>合計個人医金額<output id="medical">0</output></div><div>1人当たりの報酬<output id="reward">0</output></div><small>（利確 − 合計個人医 − 合計罰金）÷（参加人数＋1）</small><p id="warning" role="status"></p><button id="reset">↻ リセット</button></section><section><h2>犯罪リスト</h2><table><thead><tr><th>犯罪</th><th>罰金金額</th></tr></thead><tbody id="list"></tbody></table></section></div><section class="reward-amounts" aria-labelledby="rewardAmountsTitle" hidden>
-<div class="amount-header"><h2 id="rewardAmountsTitle">犯罪別の報酬額</h2><small id="rewardAmountMode">個人モード：このブラウザに自動保存。共有するには共通の招待リンクから開いてください。</small></div>
+<div class="amount-header"><h2 id="rewardAmountsTitle">犯罪別の報酬額</h2><small id="rewardAmountMode">共有データを確認中…</small></div>
 <div class="amount-grid">
 <div><h3><span class="crime-tag crime-tag-large">大型</span></h3><table><thead><tr><th scope="col">犯罪</th><th scope="col">報酬額</th></tr></thead><tbody id="largeRewardAmounts"></tbody></table></div>
 <div><h3><span class="crime-tag crime-tag-medium">中型</span></h3><table><thead><tr><th scope="col">犯罪</th><th scope="col">報酬額</th></tr></thead><tbody id="mediumRewardAmounts"></tbody></table></div>
@@ -173,7 +173,7 @@ window.addEventListener('storage',event=>{
   for(const [name,input] of rewardAmountFields)if(document.activeElement!==input)input.value=rewardAmounts.get(name)||'';
 });
 if(rewardShare&&amountView){
-  $('rewardAmountMode').textContent='グループ共有：同じ招待リンクのメンバー間で自動同期します。';
+  $('rewardAmountMode').textContent=rewardShare.publicMode?'公開共有：このページを開いた全員が閲覧・編集できます。':'グループ共有：変更は共有データに自動反映されます。';
   $('rewardAmountsStatus').textContent='共有データを読み込み中…';
   const copy=$('copyPersonalRewardAmounts');
   const copyable=()=>[...readRewardAmounts()].filter(([name,value])=>value.trim()&&!String(rewardShare.get(rewardSlot(name))||'').trim());
@@ -189,7 +189,7 @@ if(rewardShare&&amountView){
   copy.addEventListener('click',()=>{
     if(!rewardShare.isReady()){ $('rewardAmountsStatus').textContent='共有データの読み込み後にコピーしてください。';return }
     const entries=copyable();
-    if(!entries.length||!confirm('このブラウザに保存した報酬額を共有一覧の空欄'+entries.length+'件へコピーしますか？ 他のメンバーにも公開されます。'))return;
+    if(!entries.length||!confirm('このブラウザに保存した報酬額を共有一覧の空欄'+entries.length+'件へコピーしますか？ 共有一覧を閲覧できる全員に公開されます。'))return;
     if(rewardShare.write(Object.fromEntries(entries.map(([name,value])=>[rewardSlot(name),value])))){
       for(const [name,value] of entries)rewardAmountFields.get(name).value=value;
       $('rewardAmountsStatus').textContent='共有に保存中。保存状況は画面下に表示されます。';

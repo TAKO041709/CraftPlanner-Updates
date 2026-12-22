@@ -2,7 +2,7 @@
 from pathlib import Path
 import sys,json,re,shutil
 
-SUPABASE_PUBLIC_CONFIG='{"url":"https://elxwyovbcwvfouskstwg.supabase.co","key":"sb_publishable_wGKKJGadDCIXP4HnDcIP0A_aT9aH91D"}'
+SUPABASE_PUBLIC_CONFIG='{"url":"https://elxwyovbcwvfouskstwg.supabase.co","key":"sb_publishable_wGKKJGadDCIXP4HnDcIP0A_aT9aH91D","publicToken":"3987d918104c4a56b5e2f005357c502685e7351927ee4bb882e14dcf5f2386b7"}'
 out=Path(sys.argv[1])
 asset_revision=json.loads((out/'version.json').read_text(encoding='utf-8'))['version']
 if not re.fullmatch(r'web[0-9]+-[0-9]+',asset_revision): raise ValueError('Invalid Web revision')
@@ -56,13 +56,13 @@ index=replace_once(index,'''onclick="deleteRecipe('${r.id}')"''','''data-cp-dele
 index=replace_once(index,"$('recipeGrid').addEventListener('click',e=>{const btn=","$('recipeGrid').addEventListener('click',e=>{const edit=e.target.closest('[data-cp-edit]'),del=e.target.closest('[data-cp-delete]');if(edit){editRecipe(edit.dataset.cpEdit);return;}if(del){deleteRecipe(del.dataset.cpDelete);return;}const btn=")
 index=index.replace('value="${r.id}"','value="${esc(r.id)}"')
 reward=add_script(reward)
-reward=replace_once(reward,'<h1>報酬計算</h1>','<h1>報酬計算</h1><p id="reward-share-note" class="muted">個人モード：名簿を共有するには共通の招待リンクから開いてください。</p>')
+reward=replace_once(reward,'<h1>報酬計算</h1>','<h1>報酬計算</h1><p id="reward-share-note" class="muted">公開共有：名簿を同期します。</p>')
 reward=replace_once(reward,"const persist=()=>{try{","const persist=()=>{if(window.CPShared?.requested)return window.CPShared.write({'-1:roster':roster});try{")
 reward=replace_once(reward,"};renderRoster();</script>", """};renderRoster();
 if(window.CPShared?.requested){
  document.getElementById('reward-share-note').textContent='共有の接続を確認中…';
  window.CPShared.bind(get=>{
- document.getElementById('reward-share-note').textContent='グループ共有：名簿を同期中。参加人数・金額の入力は各自のブラウザ用です。';
+ document.getElementById('reward-share-note').textContent=window.CPShared.publicMode?'公開共有：名簿は全員に共有されます。計算中の入力は各自のブラウザ用です。':'グループ共有：名簿を同期中。参加人数・金額の入力は各自のブラウザ用です。';
  roster=get('-1:roster');const ids=new Set(roster.map(p=>p.id));
  rowNames=rowNames.map(id=>ids.has(id)?id:'');
  for(const id of selected.keys())if(!ids.has(id))selected.delete(id);

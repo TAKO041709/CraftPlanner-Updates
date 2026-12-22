@@ -1,4 +1,4 @@
-/* Web-only group mode. The common link is a bearer capability. */
+/* Public shared catalog by default, with optional legacy invitation links. */
 (() => {
   'use strict';
   const tokenKey = 'cp-web-share-token-v1';
@@ -17,15 +17,13 @@
   } else {
     try { token = sessionStorage.getItem(tokenKey); } catch {}
   }
-  if (!tokenPattern.test(token || '')) {
-    window.CPShared = { requested: false };
-    return;
-  }
+  const publicMode = !tokenPattern.test(token || '');
+  if(publicMode)token=null;
   const validSlot = /^(?:[01]:(?:recipe|material|tag|category|reference)|-1:(?:roster|reward_amount\/[^:]{1,80}))$/;
   let config, defaults, ready = false, view = {}, versions = {};
   let pending = new Map(), flushTimer = 0, writing = false, pulling = false, failed = false, conflict = false, changed = false;
   let generation = 0;
-  let binders = [], banner, label, retry, message = '共有データを確認中…';
+  let binders = [], banner, label, retry, message = publicMode?'公開共有に接続中…':'共有データを確認中…';
   const clone = v => JSON.parse(JSON.stringify(v));
   const eq = (a,b) => JSON.stringify(a) === JSON.stringify(b);
   const short = (v, n=300) => typeof v==='string' ? v.slice(0,n) : '';
@@ -48,6 +46,7 @@
     return strings(v);
   }
   function ui(msg, actionable=false) {
+    if(publicMode)msg=msg.replace('グループ共有中','公開共有中（誰でも編集可）').replace('グループに保存中','公開共有に保存中');
     message = msg;
     if (label) label.textContent=msg;
     if (retry) { retry.hidden=!(actionable||ready); retry.textContent=failed?'共有を再確認':'今すぐ同期'; }
@@ -65,15 +64,18 @@
     // A new tab opened through Craft Planner navigation must receive the same invitation.
     // Other sites, the map and practice pages never receive the token in their URLs.
     const folder=new URL('.',location.href).href;
-    for(const link of document.querySelectorAll('#cp-static-nav a[href]')){
+    if(!publicMode)for(const link of document.querySelectorAll('#cp-static-nav a[href]')){
       const u=new URL(link.href,location.href);
       if (!['index.html','reward.html','settings.html'].some(p=>u.origin+u.pathname===folder+p)) continue;
       if(u.hash)continue;
       u.hash=new URLSearchParams({share:token}).toString();
       link.href=u.href;
     }
-    const quit=makeButton('共有を終了',()=>{if ((pending.size||writing)&&!confirm('保存未完了の変更があります。共有を終了しますか？')) return;try{sessionStorage.removeItem(tokenKey)}catch{};location.reload()});
-    banner.append(label,retry,quit);
+    banner.append(label,retry);
+    if(!publicMode){
+      const quit=makeButton('公開共有に切り替え',()=>{if ((pending.size||writing)&&!confirm('保存未完了の変更があります。公開共有に切り替えますか？')) return;try{sessionStorage.removeItem(tokenKey)}catch{};history.replaceState(null,'',location.pathname+location.search);location.reload()});
+      banner.append(quit);
+    }
     document.body.append(banner);
     if(failed) retry.hidden=false;
   }
@@ -144,7 +146,7 @@
     if (!failed) { if(pending.size)void flush(); else ui('グループ共有中・保存済み'); }
   }
   window.CPShared={
-    requested:true, isReady:()=>ready&&!failed&&!changed,
+    requested:true, publicMode, isReady:()=>ready&&!failed&&!changed,
     bind(apply,busy){binders.push({apply,busy});if(ready){changed=true;notify()}},
     write, get:slot=>ready?dataAt(slot):undefined,
   };
@@ -156,6 +158,7 @@
     fetch('cp-shared-defaults.json',{cache:'no-store'}).then(r=>{if(!r.ok)throw Error();return r.json()})
   ]).then(async ([c,d])=>{
     if(!/^https:\/\/[a-z0-9]+\.supabase\.co$/.test(c.url)||!/^sb_publishable_[\w-]+$/.test(c.key))throw Error();
+    if(publicMode){if(!tokenPattern.test(c.publicToken||''))throw Error('Public sharing is not configured');token=c.publicToken;}
     config=c;defaults=d;
     applyRemote(await rpc('cpw_link_read'));
   }).catch(e=>{failed=true;ui(e.code==='42501'?'この招待リンクは無効です':'共有データを読み込めませんでした',true);});
