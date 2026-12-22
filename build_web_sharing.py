@@ -20,6 +20,8 @@ roster=json.loads(re.search(r'const names=(\[.*?\]),crimes=',reward)[1])
 slots={kind:k for kind,k in [('recipe','recipes.v1'),('material','base.v1'),('category','baseCategories.v1'),('tag','tags.v1'),('reference','references.v1')]}
 defaults={f'{i}:{kind}':seed.get('fivemCraftPlanner.'+k+('.city2' if i else ''),{} if kind=='category' else []) for i in range(2) for kind,k in slots.items()}
 defaults['-1:roster']=[{'id':'base-'+str(i),'name':name} for i,name in enumerate(roster)]
+crimes=json.loads(re.search(r',crimes=(\[\[.*?\]\]);const \$=',reward)[1])
+defaults.update({f'-1:reward_amount/{name}':'' for name,_ in crimes})
 (out/'cp-shared-defaults.json').write_text(json.dumps(defaults,ensure_ascii=False,separators=(',',':')),encoding='utf-8')
 shutil.copyfile('web-shared.js',out/'web-shared.js')
 (out/'cp-shared-config.json').write_text(SUPABASE_PUBLIC_CONFIG,encoding='utf-8')

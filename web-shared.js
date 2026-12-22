@@ -21,7 +21,7 @@
     window.CPShared = { requested: false };
     return;
   }
-  const validSlot = /^(?:[01]:(?:recipe|material|tag|category|reference)|-1:roster)$/;
+  const validSlot = /^(?:[01]:(?:recipe|material|tag|category|reference)|-1:(?:roster|reward_amount\/[^:]{1,80}))$/;
   let config, defaults, ready = false, view = {}, versions = {};
   let pending = new Map(), flushTimer = 0, writing = false, pulling = false, failed = false, conflict = false, changed = false;
   let generation = 0;
@@ -35,6 +35,7 @@
   const sequence = v => Array.isArray(v) ? v.slice(0,1500).filter(x=>x && typeof x==='object' && typeof x.id==='string' && x.id && typeof x.name==='string' && x.name.trim()) : [];
   function sanitize(slot,v) {
     const kind=slot.split(':')[1];
+    if(kind.startsWith('reward_amount/'))return short(v,80);
     if (kind==='recipe') return sequence(v).map(r=>({
       id:short(r.id,180),name:short(r.name),tags:strings(r.tags),points:num(r.points),output:Math.max(1,num(r.output,1)),note:short(r.note,12000),image:image(r.image),
       ingredients:Array.isArray(r.ingredients)?r.ingredients.slice(0,150).filter(i=>i&&typeof i.name==='string').map(i=>({name:short(i.name),qty:num(i.qty)})):[]
@@ -119,7 +120,7 @@
   function write(changes) {
     if(!ready||failed||changed){ui(changed?'先に共有データを更新してください':'共有データに保存できません',true);return false;}
     for(const [slot,value] of Object.entries(changes)){
-      if(!validSlot.test(slot))return false;
+      if(!validSlot.test(slot)||!Object.hasOwn(defaults,slot))return false;
       const clean=sanitize(slot,value);
       if(eq(clean,view[slot]))continue;
       generation++;
@@ -131,7 +132,7 @@
   }
   async function flush(){
     if(writing||failed||!pending.size)return;
-    const batch=[...pending], outgoing=batch.map(([slot,value])=>{
+    const batch=[...pending].slice(0,6), outgoing=batch.map(([slot,value])=>{
       let [city,kind]=slot.split(':');return {city:Number(city),kind,value,expected:versions[slot]||0};
     });
     writing=true;
