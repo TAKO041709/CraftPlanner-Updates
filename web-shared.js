@@ -22,7 +22,7 @@
   const validSlot = /^(?:[01]:(?:recipe|material|tag|category|reference)|-1:(?:roster|reward_amount\/[^:]{1,80}))$/;
   let config, defaults, ready = false, view = {}, versions = {};
   let pending = new Map(), flushTimer = 0, writing = false, pulling = false, failed = false, conflict = false, changed = false;
-  let generation = 0;
+  let generation = 0, importingLocalRewards = false;
   let binders = [], banner, label, retry, message = publicMode?'公開共有に接続中…':'共有データを確認中…';
   const clone = v => JSON.parse(JSON.stringify(v));
   const eq = (a,b) => JSON.stringify(a) === JSON.stringify(b);
@@ -80,7 +80,7 @@
     if(failed) retry.hidden=false;
   }
   if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',mount,{once:true});else mount();
-  window.addEventListener('beforeunload',e=>{ if(pending.size||writing){e.preventDefault();e.returnValue='';} });
+  window.addEventListener('beforeunload',e=>{ if(pending.size||writing||importingLocalRewards){e.preventDefault();e.returnValue='';} });
   async function rpc(name, args={}) {
     const response=await fetch(config.url+'/rest/v1/rpc/'+name,{
       method:'POST',headers:{apikey:config.key,'Content-Type':'application/json'},
@@ -89,6 +89,46 @@
     const data=await response.json();
     if(!response.ok){const error=new Error('Shared request failed');error.code=data?.code;throw error;}
     return data;
+  }
+  // Older versions saved only these in-game reward amounts on this site's browser.
+  // Import only never-created shared rows. A previously cleared or edited row must
+  // not be resurrected, and simultaneous imports must never overwrite each other.
+  async function importLocalRewards(remote) {
+    if(!publicMode)return {remote, imported:0, incomplete:false};
+    let local;
+    try{local=JSON.parse(localStorage.getItem('cp-reward-amounts-v1')||'{}')}catch{return {remote,imported:0,incomplete:false}}
+    if(!local||typeof local!=='object'||Array.isArray(local))return {remote,imported:0,incomplete:false};
+    const changes=[];
+    for(const [name,raw] of Object.entries(local)){
+      const slot='-1:reward_amount/'+name;
+      if(!validSlot.test(slot)||!Object.hasOwn(defaults,slot)||Object.hasOwn(remote,slot))continue;
+      const value=sanitize(slot,raw);
+      if(!value.trim())continue;
+      changes.push({city:-1,kind:'reward_amount/'+name,value,expected:0});
+    }
+    if(!changes.length)return {remote,imported:0,incomplete:false};
+    let imported=0,incomplete=false;
+    importingLocalRewards=true;
+    ui('以前の報酬額を公開共有へ自動同期中…');
+    try{
+      for(let offset=0;offset<changes.length;offset+=6){
+        const part=changes.slice(offset,offset+6);
+        try{
+          const saved=await rpc('cpw_link_write',{p_changes:part});
+          imported+=Object.keys(saved).length;
+        }catch(error){
+          if(error.code!=='40001')throw error;
+          // A concurrent browser may have created one row. Retry the other
+          // rows separately with expected revision zero; skip existing values.
+          for(const change of part){
+            try{const saved=await rpc('cpw_link_write',{p_changes:[change]});imported+=Object.keys(saved).length}
+            catch(e){if(e.code!=='40001')throw e}
+          }
+        }
+      }
+    }catch{incomplete=true}
+    finally{importingLocalRewards=false}
+    return {remote:await rpc('cpw_link_read'),imported,incomplete};
   }
   const dataAt = slot => Object.hasOwn(view,slot) ? clone(view[slot]) : undefined;
   function notify() {
@@ -160,6 +200,9 @@
     if(!/^https:\/\/[a-z0-9]+\.supabase\.co$/.test(c.url)||!/^sb_publishable_[\w-]+$/.test(c.key))throw Error();
     if(publicMode){if(!tokenPattern.test(c.publicToken||''))throw Error('Public sharing is not configured');token=c.publicToken;}
     config=c;defaults=d;
-    applyRemote(await rpc('cpw_link_read'));
+    const result=await importLocalRewards(await rpc('cpw_link_read'));
+    applyRemote(result.remote);
+    if(result.incomplete)ui('以前の報酬額の同期が一部未完了です。再読み込みで再試行します。',true);
+    else if(result.imported)ui('グループ共有中・以前の報酬額 '+result.imported+' 件を自動保存しました。');
   }).catch(e=>{failed=true;ui(e.code==='42501'?'この招待リンクは無効です':'共有データを読み込めませんでした',true);});
 })();
